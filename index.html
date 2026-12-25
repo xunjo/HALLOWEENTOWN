@@ -39,9 +39,6 @@
       gap: 22px;
       align-items: start;
     }
-    @media (min-width: 901px) {
-      .console-tv { margin-top: 36px; }
-    }
     @media (max-width: 900px) {
       .room { grid-template-columns: 1fr; }
     }
@@ -118,7 +115,6 @@
     }
     .crt-shell.off #player,
     .crt-shell.off .hud { opacity: 0; pointer-events: none; }
-    .crt-shell.paused .hud { opacity: 0.25; }
     .crt-shell.off::after {
       content: "";
       position: absolute;
@@ -161,7 +157,7 @@
       position: absolute;
       left: 0;
       right: 0;
-      padding: 8px 14px;
+      padding: 10px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -209,7 +205,7 @@
 
     /* Gothic Now Playing reliquary bar */
     .now-playing {
-      padding-top: 14px;
+      padding-top: 16px;
     }
     .now-playing-box {
       padding: 14px 18px;
@@ -476,4 +472,84 @@
           playlistLoaded = true;
         } else if (typeof player.playVideoAt === "function") {
           player.playVideoAt(currentIndex);
-          if (should
+          if (shouldPlay) player.playVideo();
+        }
+      } catch (err) {
+        trackNoteEl.textContent = "Player sync error — use OPEN ON YOUTUBE if embed is blocked.";
+      }
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      try {
+        apiReady = true;
+        player = new YT.Player("player", {
+          height: "100%",
+          width: "100%",
+          playerVars: {
+            listType: "playlist",
+            list: PLAYLIST_ID,
+            rel: 0
+          },
+          events: {
+            onReady: () => {
+              playlistLoaded = true;
+              updateMeta(currentIndex);
+            },
+            onError: () => {
+              trackNoteEl.textContent = "Embed unavailable for this slot — open on YouTube or pick another track.";
+            },
+            onStateChange: () => {
+              if (player && typeof player.getPlaylistIndex === "function") {
+                const plIdx = player.getPlaylistIndex();
+                if (plIdx >= 0 && plIdx < TRACKS.length && plIdx !== currentIndex) {
+                  currentIndex = plIdx;
+                  updateMeta(currentIndex);
+                }
+              }
+            }
+          }
+        });
+      } catch (err) {
+        trackNoteEl.textContent = "YouTube IFrame API failed to initialize.";
+      }
+    };
+
+    powerBtn.onclick = () => {
+      powered = !powered;
+      crt.classList.toggle("off", !powered);
+      powerBtn.textContent = powered ? "PWR: ON" : "PWR: OFF";
+      try {
+        if (player && typeof player.pauseVideo === "function") {
+          if (!powered) player.pauseVideo();
+          else player.playVideo();
+        }
+      } catch (_) {}
+    };
+
+    document.getElementById("prevBtn").onclick = () => selectTrack(currentIndex - 1, true);
+    document.getElementById("nextBtn").onclick = () => selectTrack(currentIndex + 1, true);
+    document.getElementById("shuffleBtn").onclick = () => {
+      flashStatic();
+      const rand = Math.floor(Math.random() * TRACKS.length);
+      currentIndex = rand;
+      updateMeta(currentIndex);
+      try {
+        if (player && typeof player.setShuffle === "function") {
+          player.setShuffle(true);
+          player.playVideoAt(0);
+        }
+      } catch (_) {}
+    };
+
+    renderTrackList();
+    updateMeta(0);
+
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    tag.onerror = () => {
+      trackNoteEl.textContent = "Couldn't load YouTube script — track selector still works.";
+    };
+    document.head.appendChild(tag);
+  </script>
+</body>
+</html>
