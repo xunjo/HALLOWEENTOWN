@@ -37,10 +37,13 @@
       display: grid;
       grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr);
       gap: 22px;
-      align-items: start;
+      align-items: end;
     }
     @media (max-width: 900px) {
-      .room { grid-template-columns: 1fr; }
+      .room {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
     }
 
     /* Gothic-trimmed console TV cabinet */
