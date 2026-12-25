@@ -35,7 +35,7 @@
     .room {
       width: min(1120px, 100%);
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.85fr);
+      grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr);
       gap: 22px;
       align-items: start;
     }
@@ -111,7 +111,7 @@
         0 0 0 2px rgba(201, 162, 93, 0.25);
       isolation: isolate;
     }
-    .crt-shell.off iframe,
+    .crt-shell.off #player,
     .crt-shell.off .hud { opacity: 0; pointer-events: none; }
     .crt-shell.off::after {
       content: "";
@@ -120,7 +120,7 @@
       z-index: 30;
       background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, #020304 65%);
     }
-    iframe {
+    #player {
       position: relative;
       z-index: 1;
       width: 100%;
@@ -209,7 +209,6 @@
       border: 1px solid rgba(201, 162, 93, 0.55);
       clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
       box-shadow: inset 0 0 0 1px rgba(235, 230, 219, 0.08);
-      position: relative;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -231,7 +230,7 @@
     }
     .yt-link:hover { border-color: var(--moon); color: var(--moon); }
 
-    /* Gothic spire-framed Side Deck */
+    /* Gothic spire-framed Track Selector Deck */
     .rack-wrap {
       filter: drop-shadow(0 24px 55px rgba(0, 0, 0, 0.8));
     }
@@ -240,7 +239,7 @@
         linear-gradient(180deg, rgba(201, 162, 93, 0.14), rgba(13, 17, 26, 0.95) 20%);
       border: 1px solid rgba(201, 162, 93, 0.45);
       clip-path: polygon(50% 0, 100% 42px, 100% 100%, 0 100%, 0 42px);
-      padding: 54px 18px 20px;
+      padding: 54px 16px 18px;
       position: relative;
     }
     .rack::before {
@@ -257,44 +256,77 @@
       letter-spacing: 0.18em;
       color: var(--brass);
       text-align: center;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       padding-bottom: 8px;
       border-bottom: 1px solid rgba(201, 162, 93, 0.25);
     }
-    .info-box {
-      background: rgba(20, 25, 37, 0.94);
-      border: 1px solid rgba(201, 162, 93, 0.35);
-      clip-path: polygon(0 10px, 10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-      padding: 14px 14px 12px;
-      font-size: 12px;
-      line-height: 1.55;
-      color: var(--bone);
-      box-shadow: inset 0 1px 0 rgba(235, 230, 219, 0.14);
-    }
-    .info-box p { margin: 0 0 10px; }
-    .info-box p:last-child { margin-bottom: 0; color: var(--muted); }
-    .actions {
+    .track-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-top: 14px;
+      gap: 7px;
+      max-height: 410px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .track-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(20, 25, 37, 0.92);
+      color: var(--bone);
+      border: 1px solid rgba(201, 162, 93, 0.28);
+      border-radius: 6px;
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 11px;
+      line-height: 1.35;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      gap: 8px;
+      align-items: baseline;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .track-btn:hover {
+      border-color: var(--moon);
+      color: var(--moon);
+    }
+    .track-btn.active {
+      background: linear-gradient(90deg, rgba(201, 162, 93, 0.24), rgba(36, 45, 64, 0.95));
+      border-color: var(--brass);
+      color: var(--bone);
+    }
+    .track-num {
+      color: var(--brass);
+      font-weight: 700;
+    }
+    .track-sub {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
     }
     .action-btn {
       width: 100%;
-      text-align: left;
+      text-align: center;
       background: linear-gradient(180deg, #242d40, #131823);
       color: var(--bone);
       border: 1px solid rgba(157, 198, 235, 0.35);
-      clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
-      padding: 11px 18px;
+      clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+      padding: 10px 10px;
       font: inherit;
-      font-size: 12px;
-      letter-spacing: 0.05em;
+      font-size: 11px;
+      letter-spacing: 0.04em;
       cursor: pointer;
-      transition: transform 0.08s ease, color 0.15s ease;
     }
     .action-btn:hover { color: var(--brass); }
-    .action-btn:active { transform: translateY(2px); }
+    .action-btn.wide { grid-column: 1 / -1; }
   </style>
 </head>
 <body>
@@ -306,12 +338,12 @@
       </div>
 
       <div id="crt" class="crt-shell">
-        <iframe id="player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <div id="player"></div>
 
         <div class="hud" aria-hidden="true">
           <div class="crt-fx"></div>
           <div class="hud-top">
-            <span class="rec"><span class="rec-dot"></span><span id="chLabel">LIVE QUEUE</span></span>
+            <span class="rec"><span class="rec-dot"></span><span id="chLabel">CH 01</span></span>
             <span>VHS · SP</span>
           </div>
           <div class="hud-bottom">
@@ -324,8 +356,8 @@
 
       <div class="now-playing">
         <div>
-          <div id="trackTitle" class="track">Collaborative Playlist Feed</div>
-          <div id="trackNote" class="note">Updates automatically whenever new videos are added to the YouTube playlist.</div>
+          <div id="trackTitle" class="track">ECHOS &amp; GOLD SOULS — Red Light</div>
+          <div id="trackNote" class="note">Select any track from the side deck to tune directly.</div>
         </div>
         <a id="playlistLink" class="yt-link" target="_blank" rel="noopener">OPEN ON YOUTUBE</a>
       </div>
@@ -333,14 +365,12 @@
 
     <div class="rack-wrap">
       <aside class="rack">
-        <div class="rack-head">SIGNAL NOTES</div>
-        <div class="info-box">
-          <p><strong>Auto-Synced Queue:</strong> The TV tunes straight into your shared YouTube playlist—use the YouTube player’s own next/queue controls to flip through tracks.</p>
-          <p>Any video he adds to the playlist will appear here on future visits without re-uploading <code>index.html</code>.</p>
-        </div>
+        <div class="rack-head">SELECT TRACK</div>
+        <div id="trackList" class="track-list" role="listbox" aria-label="Track selector"></div>
         <div class="actions">
-          <button id="reloadBtn" class="action-btn" type="button">↻ Retune Playlist</button>
-          <button id="shuffleBtn" class="action-btn" type="button">⇄ Retune (Shuffled)</button>
+          <button id="prevBtn" class="action-btn" type="button">⏮ Prev</button>
+          <button id="nextBtn" class="action-btn" type="button">Next ⏭</button>
+          <button id="shuffleBtn" class="action-btn wide" type="button">⇄ Shuffle Queue</button>
         </div>
       </aside>
     </div>
@@ -349,53 +379,156 @@
   <script>
     const PLAYLIST_ID = "PLZgUyg7PfIDs";
 
+    // Optional: fill in exact YouTube video IDs if you want instant direct jumps.
+    // Leave videoId as "" to fall back to the playlist order.
+    const TRACKS = [
+      { title: "ECHOS & GOLD SOULS — Red Light", artist: "Cold-open noir", videoId: "" },
+      { title: "YONAKA — By The Time You're Reading This", artist: "Alt-rock grit", videoId: "" },
+      { title: "SE SO NEON — Secret Police", artist: "Amber indie shift", videoId: "" },
+      { title: "Pale Waves — Perfume", artist: "Dark-pop lift", videoId: "" },
+      { title: "Kailee Morgue & Martin Doherty — I Only Have Eyes For You", artist: "Haunted cover", videoId: "" },
+      { title: "Hitsujibungaku — Addiction", artist: "Glassy reset", videoId: "" },
+      { title: "Lamp — 1998", artist: "Weightless breather", videoId: "" },
+      { title: "TR/ST — Performance", artist: "Coldwave fog", videoId: "" },
+      { title: "Boy Harsher — Faulty", artist: "Synth tension", videoId: "" },
+      { title: "Eivør — Healer", artist: "Nordic climb", videoId: "" },
+      { title: "Sylvaine — Dagsens Auga Sloknar Ut", artist: "Dusk closer", videoId: "" }
+    ];
+
     let powered = true;
-    let shuffled = false;
+    let currentIndex = 0;
+    let player = null;
+    let apiReady = false;
+    let playlistLoaded = false;
 
     const crt = document.getElementById("crt");
-    const player = document.getElementById("player");
     const staticEl = document.getElementById("static");
     const powerBtn = document.getElementById("powerBtn");
+    const trackListEl = document.getElementById("trackList");
+    const trackTitleEl = document.getElementById("trackTitle");
+    const trackNoteEl = document.getElementById("trackNote");
+    const chLabelEl = document.getElementById("chLabel");
     const playlistLink = document.getElementById("playlistLink");
 
     playlistLink.href = `https://www.youtube.com/playlist?list=${encodeURIComponent(PLAYLIST_ID)}`;
 
-    function loadFeed(useShuffle = shuffled) {
-      shuffled = useShuffle;
+    function flashStatic() {
       staticEl.classList.add("on");
       setTimeout(() => staticEl.classList.remove("on"), 220);
-
-      const shuffleParam = shuffled ? "&shuffle=1" : "";
-      player.src = `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(PLAYLIST_ID)}&rel=0${shuffleParam}`;
-      document.getElementById("chLabel").textContent = shuffled ? "SHUFFLE" : "LIVE QUEUE";
     }
+
+    function renderTrackList() {
+      trackListEl.innerHTML = "";
+      TRACKS.forEach((t, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "track-btn" + (idx === currentIndex ? " active" : "");
+        btn.innerHTML = `
+          <span class="track-num">${String(idx + 1).padStart(2, "0")}</span>
+          <span>${t.title}<span class="track-sub">${t.artist}</span></span>
+        `;
+        btn.onclick = () => selectTrack(idx, true);
+        trackListEl.appendChild(btn);
+      });
+    }
+
+    function updateMeta(idx) {
+      const t = TRACKS[idx] || { title: "Playlist Feed", artist: "" };
+      chLabelEl.textContent = `CH ${String(idx + 1).padStart(2, "0")}`;
+      trackTitleEl.textContent = t.title;
+      trackNoteEl.textContent = t.artist || "Tuning playlist queue...";
+      renderTrackList();
+    }
+
+    function selectTrack(idx, shouldPlay = true) {
+      currentIndex = (idx + TRACKS.length) % TRACKS.length;
+      updateMeta(currentIndex);
+      flashStatic();
+
+      if (!powered) {
+        powered = true;
+        crt.classList.remove("off");
+        powerBtn.textContent = "PWR: ON";
+      }
+
+      if (!apiReady || !player) return;
+
+      const chosen = TRACKS[currentIndex];
+      if (chosen.videoId) {
+        if (shouldPlay) player.loadVideoById(chosen.videoId);
+        else player.cueVideoById(chosen.videoId);
+      } else {
+        if (!playlistLoaded) {
+          player.loadPlaylist({
+            listType: "playlist",
+            list: PLAYLIST_ID,
+            index: currentIndex
+          });
+          playlistLoaded = true;
+        } else if (typeof player.playVideoAt === "function") {
+          player.playVideoAt(currentIndex);
+          if (shouldPlay) player.playVideo();
+        }
+      }
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      apiReady = true;
+      player = new YT.Player("player", {
+        height: "100%",
+        width: "100%",
+        playerVars: {
+          listType: "playlist",
+          list: PLAYLIST_ID,
+          rel: 0
+        },
+        events: {
+          onReady: () => {
+            playlistLoaded = true;
+            updateMeta(currentIndex);
+          },
+          onStateChange: (event) => {
+            if (typeof player.getPlaylistIndex === "function") {
+              const plIdx = player.getPlaylistIndex();
+              if (plIdx >= 0 && plIdx < TRACKS.length && plIdx !== currentIndex) {
+                currentIndex = plIdx;
+                updateMeta(currentIndex);
+              }
+            }
+          }
+        }
+      });
+    };
 
     powerBtn.onclick = () => {
       powered = !powered;
       crt.classList.toggle("off", !powered);
       powerBtn.textContent = powered ? "PWR: ON" : "PWR: OFF";
-      if (!powered) {
-        player.src = "";
-      } else {
-        loadFeed(shuffled);
+      if (player && typeof player.pauseVideo === "function") {
+        if (!powered) player.pauseVideo();
+        else player.playVideo();
       }
     };
 
-    document.getElementById("reloadBtn").onclick = () => {
-      powered = true;
-      crt.classList.remove("off");
-      powerBtn.textContent = "PWR: ON";
-      loadFeed(false);
-    };
-
+    document.getElementById("prevBtn").onclick = () => selectTrack(currentIndex - 1, true);
+    document.getElementById("nextBtn").onclick = () => selectTrack(currentIndex + 1, true);
     document.getElementById("shuffleBtn").onclick = () => {
-      powered = true;
-      crt.classList.remove("off");
-      powerBtn.textContent = "PWR: ON";
-      loadFeed(true);
+      flashStatic();
+      if (player && typeof player.setShuffle === "function") {
+        player.setShuffle(true);
+        player.playVideoAt(0);
+      }
+      const rand = Math.floor(Math.random() * TRACKS.length);
+      currentIndex = rand;
+      updateMeta(currentIndex);
     };
 
-    loadFeed(false);
+    renderTrackList();
+    updateMeta(0);
+
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
   </script>
 </body>
 </html>
