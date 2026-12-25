@@ -332,6 +332,11 @@
       cursor: pointer;
     }
     .action-btn:hover { color: var(--brass); }
+    .action-btn.active {
+      background: linear-gradient(180deg, rgba(201, 162, 93, 0.32), #211b14);
+      border-color: var(--brass);
+      color: var(--brass);
+    }
     .action-btn.wide { grid-column: 1 / -1; }
   </style>
 </head>
@@ -377,7 +382,8 @@
         <div class="actions">
           <button id="prevBtn" class="action-btn" type="button">⏮ Prev</button>
           <button id="nextBtn" class="action-btn" type="button">Next ⏭</button>
-          <button id="shuffleBtn" class="action-btn wide" type="button">⇄ Shuffle Queue</button>
+          <button id="replayBtn" class="action-btn" type="button" aria-pressed="false">↻ Replay: OFF</button>
+          <button id="shuffleBtn" class="action-btn" type="button">⇄ Shuffle</button>
         </div>
       </aside>
     </div>
@@ -403,6 +409,7 @@
     ];
 
     let powered = true;
+    let replayTrack = false;
     let currentIndex = 0;
     let player = null;
     let apiReady = false;
@@ -411,6 +418,7 @@
     const crt = document.getElementById("crt");
     const staticEl = document.getElementById("static");
     const powerBtn = document.getElementById("powerBtn");
+    const replayBtn = document.getElementById("replayBtn");
     const trackListEl = document.getElementById("trackList");
     const trackTitleEl = document.getElementById("trackTitle");
     const trackNoteEl = document.getElementById("trackNote");
@@ -422,6 +430,12 @@
     function flashStatic() {
       staticEl.classList.add("on");
       setTimeout(() => staticEl.classList.remove("on"), 220);
+    }
+
+    function updateReplayButton() {
+      replayBtn.textContent = replayTrack ? "↻ Replay: ON" : "↻ Replay: OFF";
+      replayBtn.classList.toggle("active", replayTrack);
+      replayBtn.setAttribute("aria-pressed", String(replayTrack));
     }
 
     function renderTrackList() {
@@ -501,10 +515,27 @@
             onError: () => {
               trackNoteEl.textContent = "Embed unavailable for this slot — open on YouTube or pick another track.";
             },
-            onStateChange: () => {
+            onStateChange: (event) => {
+              if (replayTrack && window.YT && event.data === YT.PlayerState.ENDED) {
+                try {
+                  if (typeof player.seekTo === "function") player.seekTo(0, true);
+                  if (typeof player.playVideo === "function") player.playVideo();
+                } catch (_) {}
+                return;
+              }
+
               if (player && typeof player.getPlaylistIndex === "function") {
                 const plIdx = player.getPlaylistIndex();
                 if (plIdx >= 0 && plIdx < TRACKS.length && plIdx !== currentIndex) {
+                  if (replayTrack) {
+                    try {
+                      if (typeof player.playVideoAt === "function") {
+                        player.playVideoAt(currentIndex);
+                        player.playVideo();
+                      }
+                    } catch (_) {}
+                    return;
+                  }
                   currentIndex = plIdx;
                   updateMeta(currentIndex);
                 }
@@ -529,6 +560,11 @@
       } catch (_) {}
     };
 
+    replayBtn.onclick = () => {
+      replayTrack = !replayTrack;
+      updateReplayButton();
+    };
+
     document.getElementById("prevBtn").onclick = () => selectTrack(currentIndex - 1, true);
     document.getElementById("nextBtn").onclick = () => selectTrack(currentIndex + 1, true);
     document.getElementById("shuffleBtn").onclick = () => {
@@ -544,6 +580,7 @@
       } catch (_) {}
     };
 
+    updateReplayButton();
     renderTrackList();
     updateMeta(0);
 
