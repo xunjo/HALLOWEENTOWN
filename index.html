@@ -408,9 +408,15 @@
       { title: "Sylvaine — Dagsens Auga Sloknar Ut", artist: "Dusk closer", videoId: "" }
     ];
 
+    // Guard window (ms) to prevent stale YouTube onStateChange events from
+    // overwriting a track that was just manually selected or replayed.
+    const SYNC_GUARD_MS = 1600;
+
     let powered = true;
     let replayTrack = false;
     let currentIndex = 0;
+    let lastSyncedPlaylistIndex = -1;
+    let ignoreStaleSyncUntil = 0;
     let player = null;
     let apiReady = false;
     let playlistLoaded = false;
@@ -426,6 +432,10 @@
     const playlistLink = document.getElementById("playlistLink");
 
     playlistLink.href = `https://www.youtube.com/playlist?list=${encodeURIComponent(PLAYLIST_ID)}`;
+
+    function armSyncGuard(durationMs = SYNC_GUARD_MS) {
+      ignoreStaleSyncUntil = Date.now() + durationMs;
+    }
 
     function flashStatic() {
       staticEl.classList.add("on");
@@ -462,8 +472,36 @@
       renderTrackList();
     }
 
+    function replayCurrentTrack() {
+      armSyncGuard(SYNC_GUARD_MS);
+      if (!apiReady || !player) return;
+
+      const chosen = TRACKS[currentIndex];
+      try {
+        if (chosen && chosen.videoId) {
+          if (typeof player.seekTo === "function") player.seekTo(0, true);
+          if (typeof player.playVideo === "function") player.playVideo();
+          return;
+        }
+        if (typeof player.playVideoAt === "function") {
+          player.playVideoAt(currentIndex);
+        }
+        if (typeof player.seekTo === "function") {
+          player.seekTo(0, true);
+        }
+        if (typeof player.playVideo === "function") {
+          player.playVideo();
+        }
+      } catch (_) {
+        // Fallback to full re-selection if direct replay fails.
+        selectTrack(currentIndex, true);
+      }
+    }
+
     function selectTrack(idx, shouldPlay = true) {
       currentIndex = (idx + TRACKS.length) % TRACKS.length;
+      lastSyncedPlaylistIndex = currentIndex;
+      armSyncGuard(SYNC_GUARD_MS);
       updateMeta(currentIndex);
       flashStatic();
 
@@ -477,6 +515,9 @@
 
       const chosen = TRACKS[currentIndex];
       try {
+        if (typeof player.setShuffle === "function") {
+          player.setShuffle(false);
+        }
         if (chosen.videoId) {
           if (shouldPlay) player.loadVideoById(chosen.videoId);
           else player.cueVideoById(chosen.videoId);
@@ -496,6 +537,15 @@
       }
     }
 
+    function pickRandomTrackIndex() {
+      if (TRACKS.length <= 1) return 0;
+      let candidate = Math.floor(Math.random() * TRACKS.length);
+      if (candidate === currentIndex) {
+        candidate = (currentIndex + 1 + Math.floor(Math.random() * (TRACKS.length - 1))) % TRACKS.length;
+      }
+      return candidate;
+    }
+
     window.onYouTubeIframeAPIReady = function () {
       try {
         apiReady = true;
@@ -510,34 +560,42 @@
           events: {
             onReady: () => {
               playlistLoaded = true;
+              if (typeof player.setShuffle === "function") {
+                try { player.setShuffle(false); } catch (_) {}
+              }
               updateMeta(currentIndex);
             },
             onError: () => {
               trackNoteEl.textContent = "Embed unavailable for this slot — open on YouTube or pick another track.";
             },
             onStateChange: (event) => {
-              if (replayTrack && window.YT && event.data === YT.PlayerState.ENDED) {
-                try {
-                  if (typeof player.seekTo === "function") player.seekTo(0, true);
-                  if (typeof player.playVideo === "function") player.playVideo();
-                } catch (_) {}
+              const isEnded = Boolean(window.YT && event.data === YT.PlayerState.ENDED);
+
+              if (replayTrack && isEnded) {
+                replayCurrentTrack();
+                return;
+              }
+
+              // Ignore stale playlist index updates during programmatic transitions.
+              if (Date.now() < ignoreStaleSyncUntil) {
                 return;
               }
 
               if (player && typeof player.getPlaylistIndex === "function") {
                 const plIdx = player.getPlaylistIndex();
-                if (plIdx >= 0 && plIdx < TRACKS.length && plIdx !== currentIndex) {
-                  if (replayTrack) {
-                    try {
-                      if (typeof player.playVideoAt === "function") {
-                        player.playVideoAt(currentIndex);
-                        player.playVideo();
-                      }
-                    } catch (_) {}
+                if (typeof plIdx === "number" && plIdx >= 0 && plIdx < TRACKS.length) {
+                  if (replayTrack && plIdx !== currentIndex) {
+                    replayCurrentTrack();
                     return;
                   }
-                  currentIndex = plIdx;
-                  updateMeta(currentIndex);
+
+                  if (plIdx !== lastSyncedPlaylistIndex && plIdx !== currentIndex) {
+                    lastSyncedPlaylistIndex = plIdx;
+                    currentIndex = plIdx;
+                    updateMeta(currentIndex);
+                  } else {
+                    lastSyncedPlaylistIndex = plIdx;
+                  }
                 }
               }
             }
@@ -555,7 +613,10 @@
       try {
         if (player && typeof player.pauseVideo === "function") {
           if (!powered) player.pauseVideo();
-          else player.playVideo();
+          else {
+            armSyncGuard(800);
+            player.playVideo();
+          }
         }
       } catch (_) {}
     };
@@ -568,16 +629,8 @@
     document.getElementById("prevBtn").onclick = () => selectTrack(currentIndex - 1, true);
     document.getElementById("nextBtn").onclick = () => selectTrack(currentIndex + 1, true);
     document.getElementById("shuffleBtn").onclick = () => {
-      flashStatic();
-      const rand = Math.floor(Math.random() * TRACKS.length);
-      currentIndex = rand;
-      updateMeta(currentIndex);
-      try {
-        if (player && typeof player.setShuffle === "function") {
-          player.setShuffle(true);
-          player.playVideoAt(0);
-        }
-      } catch (_) {}
+      const rand = pickRandomTrackIndex();
+      selectTrack(rand, true);
     };
 
     updateReplayButton();
