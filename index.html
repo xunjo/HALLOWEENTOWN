@@ -14,7 +14,7 @@
       --muted: #9aa4b6;
       --moon: #9dc6eb;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -25,11 +25,11 @@
       background-size: cover;
       background-position: center bottom;
       background-repeat: no-repeat;
+      background-attachment: scroll;
       color: var(--bone);
       font-family: "Courier New", ui-monospace, Menlo, monospace;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
+      display: grid;
+      place-items: center;
       padding: 24px;
     }
     .room {
@@ -37,20 +37,43 @@
       display: grid;
       grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr);
       gap: 22px;
-      align-items: start;
+      align-items: stretch;
     }
     @media (max-width: 900px) {
-      .room { grid-template-columns: 1fr; }
+      .room {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
     }
 
+    /* Gothic-trimmed console TV cabinet */
     .console-tv {
       background: linear-gradient(160deg, #332420, var(--wood) 45%, var(--wood-dark));
       border: 2px solid #594139;
       border-radius: 10px 10px 26px 26px;
       padding: 22px;
       position: relative;
-      box-shadow: 0 34px 90px rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      box-shadow:
+        0 34px 90px rgba(0, 0, 0, 0.88),
+        inset 0 0 0 1px rgba(201, 162, 93, 0.28),
+        inset 0 2px 0 rgba(255, 235, 210, 0.08);
     }
+    .console-tv::before,
+    .console-tv::after {
+      content: "";
+      position: absolute;
+      top: 10px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brass);
+      box-shadow: 0 0 0 1px #0d0a09;
+    }
+    .console-tv::before { left: 10px; }
+    .console-tv::after { right: 10px; }
+
     .bezel-top {
       display: flex;
       justify-content: space-between;
@@ -72,13 +95,14 @@
       background: #14171f;
       color: var(--brass);
       border: 1px solid rgba(201, 162, 93, 0.65);
-      border-radius: 6px;
-      padding: 7px 16px;
+      clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+      padding: 7px 18px;
       font: inherit;
       font-size: 11px;
       letter-spacing: 0.12em;
       cursor: pointer;
     }
+    .power-btn:hover { color: var(--bone); border-color: var(--moon); }
 
     .crt-shell {
       position: relative;
@@ -87,41 +111,74 @@
       border-radius: 22px;
       overflow: hidden;
       border: 6px solid #10131a;
+      box-shadow:
+        inset 0 0 70px rgba(0, 0, 0, 0.95),
+        0 0 0 2px rgba(201, 162, 93, 0.25);
+      isolation: isolate;
     }
     .crt-shell.off #player,
     .crt-shell.off .hud { opacity: 0; pointer-events: none; }
+    .crt-shell.off::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, #020304 65%);
+    }
     #player {
+      position: relative;
+      z-index: 1;
       width: 100%;
       height: 100%;
       border: 0;
       display: block;
+      transition: opacity 0.25s ease;
     }
+
+    /* Forced HUD layer above the video (pass-through clicks) */
     .hud {
       position: absolute;
       inset: 0;
       z-index: 20;
       pointer-events: none;
+      transform: translateZ(0);
+      transition: opacity 0.25s ease;
     }
     .crt-fx {
       position: absolute;
       inset: 0;
       background:
         radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.52) 100%),
-        repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px);
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.04) 0 1px,
+          transparent 1px 3px
+        );
     }
-    .hud-top, .hud-bottom {
+    .hud-top,
+    .hud-bottom {
       position: absolute;
       left: 0;
       right: 0;
       padding: 10px 16px;
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      gap: 12px;
       font-size: 11px;
       letter-spacing: 0.09em;
+      line-height: 1;
+      color: var(--bone);
       text-shadow: 0 1px 3px #000;
     }
-    .hud-top { top: 0; background: linear-gradient(to bottom, rgba(5, 7, 12, 0.78), transparent); }
-    .hud-bottom { bottom: 0; background: linear-gradient(to top, rgba(5, 7, 12, 0.78), transparent); }
+    .hud-top {
+      top: 0;
+      background: linear-gradient(to bottom, rgba(5, 7, 12, 0.78), rgba(5, 7, 12, 0));
+    }
+    .hud-bottom {
+      bottom: 0;
+      background: linear-gradient(to top, rgba(5, 7, 12, 0.78), rgba(5, 7, 12, 0));
+    }
     .rec {
       display: inline-flex;
       align-items: center;
@@ -136,6 +193,7 @@
       height: 7px;
       border-radius: 50%;
       background: #d95d6c;
+      box-shadow: 0 0 8px rgba(217, 93, 108, 0.85);
     }
     .static-flash {
       position: absolute;
@@ -148,39 +206,65 @@
     }
     .static-flash.on { opacity: 1; }
 
+    /* Gothic Now Playing reliquary bar */
     .now-playing {
-      margin-top: 16px;
+      margin-top: auto;
+      padding-top: 16px;
+    }
+    .now-playing-box {
       padding: 14px 18px;
-      background: rgba(9, 11, 17, 0.92);
+      background:
+        linear-gradient(180deg, rgba(201, 162, 93, 0.14), rgba(9, 11, 17, 0.92) 38%);
       border: 1px solid rgba(201, 162, 93, 0.55);
-      border-radius: 10px;
+      clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
+      box-shadow: inset 0 0 0 1px rgba(235, 230, 219, 0.08);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 12px;
       align-items: center;
     }
-    .track { font-size: 14px; font-weight: 700; }
+    .track { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; }
     .note { font-size: 12px; color: var(--muted); margin-top: 4px; }
     .yt-link {
       color: var(--brass);
       text-decoration: none;
       border: 1px solid rgba(201, 162, 93, 0.6);
       background: rgba(16, 20, 30, 0.9);
-      border-radius: 6px;
+      clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
       padding: 7px 15px;
       font-size: 11px;
+      letter-spacing: 0.08em;
       white-space: nowrap;
     }
+    .yt-link:hover { border-color: var(--moon); color: var(--moon); }
 
-    .rack {
-      margin-top: 34px;
-      background: rgba(13, 17, 26, 0.95);
-      border: 1px solid rgba(201, 162, 93, 0.45);
-      border-radius: 14px;
-      padding: 18px 16px;
+    /* Gothic spire-framed Track Selector Deck */
+    .rack-wrap {
+      display: flex;
+      flex-direction: column;
+      filter: drop-shadow(0 24px 55px rgba(0, 0, 0, 0.8));
     }
-    @media (max-width: 900px) { .rack { margin-top: 0; } }
+    .rack {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background:
+        linear-gradient(180deg, rgba(201, 162, 93, 0.14), rgba(13, 17, 26, 0.95) 20%);
+      border: 1px solid rgba(201, 162, 93, 0.45);
+      clip-path: polygon(50% 0, 100% 42px, 100% 100%, 0 100%, 0 42px);
+      padding: 54px 16px 18px;
+      position: relative;
+    }
+    .rack::before {
+      content: "✦";
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: var(--brass);
+      font-size: 15px;
+    }
     .rack-head {
       font-size: 11px;
       letter-spacing: 0.18em;
@@ -191,11 +275,13 @@
       border-bottom: 1px solid rgba(201, 162, 93, 0.25);
     }
     .track-list {
+      flex: 1;
       display: flex;
       flex-direction: column;
       gap: 7px;
-      max-height: 465px;
+      max-height: 410px;
       overflow-y: auto;
+      padding-right: 2px;
     }
     .track-btn {
       width: 100%;
@@ -207,17 +293,33 @@
       padding: 9px 11px;
       font: inherit;
       font-size: 11px;
+      line-height: 1.35;
       cursor: pointer;
       display: grid;
       grid-template-columns: 24px 1fr;
       gap: 8px;
+      align-items: baseline;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .track-btn:hover {
+      border-color: var(--moon);
+      color: var(--moon);
     }
     .track-btn.active {
-      background: rgba(201, 162, 93, 0.22);
+      background: linear-gradient(90deg, rgba(201, 162, 93, 0.24), rgba(36, 45, 64, 0.95));
       border-color: var(--brass);
+      color: var(--bone);
     }
-    .track-num { color: var(--brass); font-weight: 700; }
-    .track-sub { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+    .track-num {
+      color: var(--brass);
+      font-weight: 700;
+    }
+    .track-sub {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 2px;
+    }
 
     .actions {
       display: grid;
@@ -226,15 +328,19 @@
       margin-top: 12px;
     }
     .action-btn {
-      background: #1b2230;
+      width: 100%;
+      text-align: center;
+      background: linear-gradient(180deg, #242d40, #131823);
       color: var(--bone);
       border: 1px solid rgba(157, 198, 235, 0.35);
-      border-radius: 6px;
-      padding: 10px;
+      clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+      padding: 10px 10px;
       font: inherit;
       font-size: 11px;
+      letter-spacing: 0.04em;
       cursor: pointer;
     }
+    .action-btn:hover { color: var(--brass); }
     .action-btn.wide { grid-column: 1 / -1; }
   </style>
 </head>
@@ -245,154 +351,56 @@
         <div class="title">HALLOWEENTOWN RADIO</div>
         <button id="powerBtn" class="power-btn" type="button">PWR: ON</button>
       </div>
+
       <div id="crt" class="crt-shell">
         <div id="player"></div>
+
         <div class="hud" aria-hidden="true">
           <div class="crt-fx"></div>
           <div class="hud-top">
             <span class="rec"><span class="rec-dot"></span><span id="chLabel">CH 01</span></span>
             <span>VHS · SP</span>
           </div>
-          <div class="hud-bottom"><span>BR 28°C · SCREEN -4°C</span></div>
+          <div class="hud-bottom">
+            <span>BR 28°C · SCREEN -4°C</span>
+          </div>
         </div>
+
         <div id="static" class="static-flash"></div>
       </div>
+
       <div class="now-playing">
-        <div>
-          <div id="trackTitle" class="track">ECHOS &amp; GOLD SOULS — Red Light</div>
-          <div id="trackNote" class="note">Select any track from the side deck to tune directly.</div>
+        <div class="now-playing-box">
+          <div>
+            <div id="trackTitle" class="track">ECHOS &amp; GOLD SOULS — Red Light</div>
+            <div id="trackNote" class="note">Select any track from the side deck to tune directly.</div>
+          </div>
+          <a id="playlistLink" class="yt-link" target="_blank" rel="noopener">OPEN ON YOUTUBE</a>
         </div>
-        <a id="playlistLink" class="yt-link" target="_blank" rel="noopener">OPEN ON YOUTUBE</a>
       </div>
     </section>
 
-    <aside class="rack">
-      <div class="rack-head">SELECT TRACK</div>
-      <div id="trackList" class="track-list" role="listbox" aria-label="Track selector"></div>
-      <div class="actions">
-        <button id="prevBtn" class="action-btn" type="button">⏮ Prev</button>
-        <button id="nextBtn" class="action-btn" type="button">Next ⏭</button>
-        <button id="shuffleBtn" class="action-btn wide" type="button">⇄ Shuffle Queue</button>
-      </div>
-    </aside>
+    <div class="rack-wrap">
+      <aside class="rack">
+        <div class="rack-head">SELECT TRACK</div>
+        <div id="trackList" class="track-list" role="listbox" aria-label="Track selector"></div>
+        <div class="actions">
+          <button id="prevBtn" class="action-btn" type="button">⏮ Prev</button>
+          <button id="nextBtn" class="action-btn" type="button">Next ⏭</button>
+          <button id="shuffleBtn" class="action-btn wide" type="button">⇄ Shuffle Queue</button>
+        </div>
+      </aside>
+    </div>
   </main>
 
   <script>
     const PLAYLIST_ID = "PLZgUyg7PfIDs";
+
+    // Optional: fill in exact YouTube video IDs if you want instant direct jumps.
+    // Leave videoId as "" to fall back to the playlist order.
     const TRACKS = [
       { title: "ECHOS & GOLD SOULS — Red Light", artist: "Cold-open noir", videoId: "" },
       { title: "YONAKA — By The Time You're Reading This", artist: "Alt-rock grit", videoId: "" },
       { title: "SE SO NEON — Secret Police", artist: "Amber indie shift", videoId: "" },
       { title: "Pale Waves — Perfume", artist: "Dark-pop lift", videoId: "" },
-      { title: "Kailee Morgue & Martin Doherty — I Only Have Eyes For You", artist: "Haunted cover", videoId: "" },
-      { title: "Hitsujibungaku — Addiction", artist: "Glassy reset", videoId: "" },
-      { title: "Lamp — 1998", artist: "Weightless breather", videoId: "" },
-      { title: "TR/ST — Performance", artist: "Coldwave fog", videoId: "" },
-      { title: "Boy Harsher — Faulty", artist: "Synth tension", videoId: "" },
-      { title: "Eivør — Healer", artist: "Nordic climb", videoId: "" },
-      { title: "Sylvaine — Dagsens Auga Sloknar Ut", artist: "Dusk closer", videoId: "" }
-    ];
-
-    let powered = true, currentIndex = 0, player = null, apiReady = false, playlistLoaded = false;
-    const crt = document.getElementById("crt");
-    const staticEl = document.getElementById("static");
-    const powerBtn = document.getElementById("powerBtn");
-    const trackListEl = document.getElementById("trackList");
-    const trackTitleEl = document.getElementById("trackTitle");
-    const trackNoteEl = document.getElementById("trackNote");
-    const chLabelEl = document.getElementById("chLabel");
-    const playlistLink = document.getElementById("playlistLink");
-    playlistLink.href = `https://www.youtube.com/playlist?list=${encodeURIComponent(PLAYLIST_ID)}`;
-
-    function flashStatic() {
-      staticEl.classList.add("on");
-      setTimeout(() => staticEl.classList.remove("on"), 220);
-    }
-    function renderTrackList() {
-      trackListEl.innerHTML = "";
-      TRACKS.forEach((t, idx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "track-btn" + (idx === currentIndex ? " active" : "");
-        btn.innerHTML = `<span class="track-num">${String(idx + 1).padStart(2, "0")}</span><span>${t.title}<span class="track-sub">${t.artist}</span></span>`;
-        btn.onclick = () => selectTrack(idx, true);
-        trackListEl.appendChild(btn);
-      });
-    }
-    function updateMeta(idx) {
-      const t = TRACKS[idx] || { title: "Playlist Feed", artist: "" };
-      chLabelEl.textContent = `CH ${String(idx + 1).padStart(2, "0")}`;
-      trackTitleEl.textContent = t.title;
-      trackNoteEl.textContent = t.artist || "Tuning playlist queue...";
-      renderTrackList();
-    }
-    function selectTrack(idx, shouldPlay = true) {
-      currentIndex = (idx + TRACKS.length) % TRACKS.length;
-      updateMeta(currentIndex);
-      flashStatic();
-      if (!powered) { powered = true; crt.classList.remove("off"); powerBtn.textContent = "PWR: ON"; }
-      if (!apiReady || !player) return;
-      const chosen = TRACKS[currentIndex];
-      try {
-        if (chosen.videoId) {
-          shouldPlay ? player.loadVideoById(chosen.videoId) : player.cueVideoById(chosen.videoId);
-        } else if (!playlistLoaded) {
-          player.loadPlaylist({ listType: "playlist", list: PLAYLIST_ID, index: currentIndex });
-          playlistLoaded = true;
-        } else if (typeof player.playVideoAt === "function") {
-          player.playVideoAt(currentIndex);
-        }
-      } catch (_) {}
-    }
-    window.onYouTubeIframeAPIReady = function () {
-      try {
-        apiReady = true;
-        player = new YT.Player("player", {
-          height: "100%", width: "100%",
-          playerVars: { listType: "playlist", list: PLAYLIST_ID, rel: 0 },
-          events: {
-            onReady: () => { playlistLoaded = true; updateMeta(currentIndex); },
-            onStateChange: () => {
-              if (player && typeof player.getPlaylistIndex === "function") {
-                const plIdx = player.getPlaylistIndex();
-                if (plIdx >= 0 && plIdx < TRACKS.length && plIdx !== currentIndex) {
-                  currentIndex = plIdx;
-                  updateMeta(currentIndex);
-                }
-              }
-            }
-          }
-        });
-      } catch (_) {}
-    };
-    powerBtn.onclick = () => {
-      powered = !powered;
-      crt.classList.toggle("off", !powered);
-      powerBtn.textContent = powered ? "PWR: ON" : "PWR: OFF";
-      try {
-        if (player && typeof player.pauseVideo === "function") {
-          powered ? player.playVideo() : player.pauseVideo();
-        }
-      } catch (_) {}
-    };
-    document.getElementById("prevBtn").onclick = () => selectTrack(currentIndex - 1, true);
-    document.getElementById("nextBtn").onclick = () => selectTrack(currentIndex + 1, true);
-    document.getElementById("shuffleBtn").onclick = () => {
-      flashStatic();
-      currentIndex = Math.floor(Math.random() * TRACKS.length);
-      updateMeta(currentIndex);
-      try {
-        if (player && typeof player.setShuffle === "function") {
-          player.setShuffle(true);
-          player.playVideoAt(0);
-        }
-      } catch (_) {}
-    };
-    renderTrackList();
-    updateMeta(0);
-    const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
-    document.head.appendChild(tag);
-  </script>
-</body>
-</html>
+      { title: "Kailee Morgue & Martin Doherty — I Only Have Eyes For You", artist: "Haunted cover
